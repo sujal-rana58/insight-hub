@@ -10,7 +10,7 @@ FROM backend-deps AS backend
 WORKDIR /app
 COPY backend/ ./
 RUN npm ci
-RUN npx prisma generate
+RUN npx prisma generate --schema=src/prisma/schema.prisma
 EXPOSE 5000
 CMD ["node", "src/server.js"]
 

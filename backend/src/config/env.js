@@ -1,15 +1,19 @@
-const path = require("path");
-const dotenv = require("dotenv");
-const { z } = require("zod");
+import path from "path";
+import { fileURLToPath } from "url";
+import dotenv from "dotenv";
+import { z } from "zod";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 dotenv.config({ path: path.resolve(__dirname, "../../.env") });
 
 const envSchema = z.object({
   PORT: z.coerce.number().default(5000),
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
-  DATABASE_URL: z.string().url(),
-  MONGO_URI: z.string(),
-  JWT_SECRET: z.string().min(16),
+  DATABASE_URL: z.string().default("postgresql://postgres:postgres@localhost:5432/insighthub?schema=public"),
+  MONGO_URI: z.string().default("mongodb://localhost:27017/insighthub"),
+  JWT_SECRET: z.string().min(16).default("super-secret-jwt-key-insighthub-2026"),
   JWT_EXPIRES_IN: z.string().default("7d"),
   GEMINI_API_KEY: z.string().optional(),
   OPENAI_API_KEY: z.string().optional(),
@@ -23,4 +27,5 @@ if (!parsed.success) {
   process.exit(1);
 }
 
-module.exports = Object.freeze(parsed.data);
+export const env = Object.freeze(parsed.data);
+export default env;

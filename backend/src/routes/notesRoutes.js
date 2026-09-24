@@ -1,8 +1,8 @@
-const { Router } = require("express");
-const { z } = require("zod");
-const { validateRequest } = require("../middleware/validateRequest");
-const { authMiddleware } = require("../middleware/authMiddleware");
-const { getNotes, getNoteById, createNote, updateNote, deleteNote } = require("../controllers/notesController");
+import { Router } from "express";
+import { z } from "zod";
+import { validateRequest } from "../middleware/validateRequest.js";
+import { authMiddleware } from "../middleware/authMiddleware.js";
+import { getNotes, getNoteById, createNote, updateNote, deleteNote } from "../controllers/notesController.js";
 
 const router = Router();
 
@@ -11,6 +11,8 @@ const noteSchema = z.object({
     title: z.string().min(1, "Title is required").max(200),
     content: z.string().min(1, "Content is required"),
     tags: z.array(z.string()).optional(),
+    aiSummary: z.string().optional(),
+    structuredData: z.object({}).passthrough().optional(),
     aiStructuredOutput: z
       .object({
         summary: z.string().optional(),
@@ -27,6 +29,8 @@ const noteUpdateSchema = z.object({
     title: z.string().min(1).max(200).optional(),
     content: z.string().min(1).optional(),
     tags: z.array(z.string()).optional(),
+    aiSummary: z.string().optional(),
+    structuredData: z.object({}).passthrough().optional(),
     aiStructuredOutput: z
       .object({
         summary: z.string().optional(),
@@ -51,4 +55,4 @@ router.post("/", validateRequest(noteSchema), createNote);
 router.put("/:id", validateRequest(noteUpdateSchema), updateNote);
 router.delete("/:id", validateRequest(paramsSchema), deleteNote);
 
-module.exports = router;
+export default router;

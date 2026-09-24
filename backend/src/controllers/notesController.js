@@ -1,7 +1,7 @@
-const Note = require("../models/Note");
-const { AppError } = require("../middleware/errorMiddleware");
+import Note from "../models/Note.js";
+import { AppError } from "../middleware/errorMiddleware.js";
 
-async function getNotes(req, res, next) {
+export async function getNotes(req, res, next) {
   try {
     const { page = 1, limit = 20, tag, search } = req.query;
     const query = { userId: req.user.id };
@@ -28,7 +28,7 @@ async function getNotes(req, res, next) {
           page: Number(page),
           limit: Number(limit),
           total,
-          pages: Math.ceil(total / Number(limit)),
+          pages: Math.ceil(total / Number(limit)) || 1,
         },
       },
     });
@@ -37,7 +37,7 @@ async function getNotes(req, res, next) {
   }
 }
 
-async function getNoteById(req, res, next) {
+export async function getNoteById(req, res, next) {
   try {
     const note = await Note.findOne({ _id: req.params.id, userId: req.user.id });
     if (!note) throw new AppError("Note not found", 404);
@@ -47,27 +47,41 @@ async function getNoteById(req, res, next) {
   }
 }
 
-async function createNote(req, res, next) {
+export async function createNote(req, res, next) {
   try {
-    const { title, content, tags, aiStructuredOutput } = req.body;
+    const { title, content, tags, aiStructuredOutput, aiSummary, structuredData } = req.body;
+    const structured = aiStructuredOutput || structuredData || {};
+    const summary = aiSummary || structured.summary || "";
+
     const note = await Note.create({
       userId: req.user.id,
       title,
       content,
       tags: tags || [],
-      aiStructuredOutput: aiStructuredOutput || {},
+      aiSummary: summary,
+      structuredData: structured,
+      aiStructuredOutput: structured,
     });
+
     res.status(201).json({ success: true, data: note });
   } catch (err) {
     next(err);
   }
 }
 
-async function updateNote(req, res, next) {
+export async function updateNote(req, res, next) {
   try {
+    const updates = { ...req.body };
+    if (updates.aiStructuredOutput && !updates.structuredData) {
+      updates.structuredData = updates.aiStructuredOutput;
+    }
+    if (updates.aiStructuredOutput?.summary && !updates.aiSummary) {
+      updates.aiSummary = updates.aiStructuredOutput.summary;
+    }
+
     const note = await Note.findOneAndUpdate(
       { _id: req.params.id, userId: req.user.id },
-      { $set: req.body },
+      { $set: updates },
       { new: true, runValidators: true }
     );
     if (!note) throw new AppError("Note not found", 404);
@@ -77,7 +91,7 @@ async function updateNote(req, res, next) {
   }
 }
 
-async function deleteNote(req, res, next) {
+export async function deleteNote(req, res, next) {
   try {
     const note = await Note.findOneAndDelete({ _id: req.params.id, userId: req.user.id });
     if (!note) throw new AppError("Note not found", 404);
@@ -86,5 +100,3 @@ async function deleteNote(req, res, next) {
     next(err);
   }
 }
-
-module.exports = { getNotes, getNoteById, createNote, updateNote, deleteNote };

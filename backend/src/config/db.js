@@ -1,30 +1,41 @@
-const { PrismaClient } = require("@prisma/client");
-const mongoose = require("mongoose");
-const env = require("./env");
+import { PrismaClient } from "@prisma/client";
+import mongoose from "mongoose";
+import env from "./env.js";
 
-let prisma;
+let prisma = null;
 
-async function connectPostgres() {
-  prisma = new PrismaClient({
-    log: env.NODE_ENV === "development" ? ["query", "error", "warn"] : ["error"],
-  });
+export async function connectPostgres() {
+  if (!prisma) {
+    prisma = new PrismaClient({
+      log: env.NODE_ENV === "development" ? ["query", "error", "warn"] : ["error"],
+    });
+  }
   await prisma.$connect();
-  console.log("[PostgreSQL] Connected via Prisma");
+  console.log("[PostgreSQL] Connected via Prisma singleton");
   return prisma;
 }
 
-async function connectMongo() {
-  await mongoose.connect(env.MONGO_URI);
+export async function connectMongo() {
+  const options = {
+    autoIndex: true,
+    serverSelectionTimeoutMS: 5000,
+    socketTimeoutMS: 45000,
+  };
+  await mongoose.connect(env.MONGO_URI, options);
   console.log("[MongoDB] Connected via Mongoose");
   return mongoose;
 }
 
-function getPrisma() {
-  if (!prisma) throw new Error("Prisma client not initialized. Call connectPostgres first.");
+export function getPrisma() {
+  if (!prisma) {
+    prisma = new PrismaClient({
+      log: env.NODE_ENV === "development" ? ["query", "error", "warn"] : ["error"],
+    });
+  }
   return prisma;
 }
 
-async function disconnectDatabases() {
+export async function disconnectDatabases() {
   if (prisma) {
     await prisma.$disconnect();
     console.log("[PostgreSQL] Disconnected");
@@ -35,9 +46,4 @@ async function disconnectDatabases() {
   }
 }
 
-module.exports = {
-  connectPostgres,
-  connectMongo,
-  getPrisma,
-  disconnectDatabases,
-};
+export { prisma };

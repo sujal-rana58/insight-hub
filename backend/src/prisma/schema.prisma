@@ -20,15 +20,17 @@ model User {
   createdAt DateTime @default(now())
 
   logs UsageLog[]
+
+  @@index([email])
 }
 
 model UsageLog {
-  id        String   @id @default(uuid())
-  userId    String
-  endpoint  String
+  id         String   @id @default(uuid())
+  userId     String
+  endpoint   String
   tokensUsed Int
-  costEst   Float
-  createdAt DateTime @default(now())
+  costEst    Float
+  createdAt  DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

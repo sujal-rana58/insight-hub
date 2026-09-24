@@ -1,4 +1,4 @@
-function demonstrateClosures() {
+export function demonstrateClosures() {
   function createTokenBucket(limit, refillRate) {
     let tokens = limit;
     let lastRefill = Date.now();
@@ -30,7 +30,7 @@ function demonstrateClosures() {
   return { description: "Token bucket rate limiter using closures", results };
 }
 
-function demonstrateHoisting() {
+export function demonstrateHoisting() {
   const results = [];
 
   function hoistedFunction() {
@@ -54,58 +54,67 @@ function demonstrateHoisting() {
   var hoistedVar = "var is hoisted but undefined before";
   let hoistedLet = "let is NOT hoisted (TDZ)";
 
-  results.push({ phase: "after declaration", hoistedFunction: hoistedFunction(), hoistedVar, typeofLetAfter: typeof hoistedLet });
+  results.push({
+    phase: "after declaration",
+    hoistedFunction: hoistedFunction(),
+    hoistedVar,
+    typeofLetAfter: typeof hoistedLet,
+  });
 
   try {
-    eval("(function() { console.log(x); var x = 1; })()");
-    results.push({ varBlock: "no error" });
+    eval("(function() { return x; var x = 1; })()");
+    results.push({ varBlock: "no error - var hoisted as undefined" });
   } catch (e) {
     results.push({ varBlock: e.message });
   }
 
   try {
-    eval("(function() { console.log(y); let y = 1; })()");
+    eval("(function() { return y; let y = 1; })()");
     results.push({ letBlock: "no error" });
   } catch (e) {
-    results.push({ letBlock: "TDZ error - " + e.constructor.name });
+    results.push({ letBlock: "TDZ error - " + e.name + ": " + e.message });
   }
 
   return { description: "Hoisting: var vs let/const vs function declarations", results };
 }
 
-function demonstrateEventLoop() {
+export function demonstrateEventLoop() {
   const order = [];
 
   return new Promise((resolve) => {
-    order.push({ phase: "sync", task: "1 - synchronous code" });
+    order.push({ phase: "sync", task: "1 - synchronous execution block" });
 
     Promise.resolve().then(() => {
-      order.push({ phase: "microtask", task: "2 - Promise.resolve (microtask)" });
+      order.push({ phase: "microtask", task: "2 - Promise.resolve microtask" });
     });
 
     queueMicrotask(() => {
-      order.push({ phase: "microtask", task: "3 - queueMicrotask (microtask)" });
+      order.push({ phase: "microtask", task: "3 - queueMicrotask microtask" });
     });
 
     setTimeout(() => {
-      order.push({ phase: "macrotask", task: "4 - setTimeout 0ms (macrotask)" });
+      order.push({ phase: "macrotask", task: "4 - setTimeout (macrotask)" });
     }, 0);
 
-    setImmediate(() => {
-      order.push({ phase: "macrotask", task: "5 - setImmediate (macrotask)" });
-    });
+    if (typeof setImmediate === "function") {
+      setImmediate(() => {
+        order.push({ phase: "macrotask", task: "5 - setImmediate (macrotask)" });
+      });
+    }
 
-    process.nextTick(() => {
-      order.push({ phase: "nextTick", task: "1.5 - process.nextTick (before microtasks)" });
-    });
+    if (typeof process !== "undefined" && typeof process.nextTick === "function") {
+      process.nextTick(() => {
+        order.push({ phase: "nextTick", task: "1.5 - process.nextTick (runs before microtasks)" });
+      });
+    }
 
     setTimeout(() => {
-      resolve({ description: "Event loop: microtask vs macrotask resolution order", order });
+      resolve({ description: "Event loop execution queue timing analysis", order });
     }, 50);
   });
 }
 
-function demonstratePromisesVsCallbacks() {
+export function demonstratePromisesVsCallbacks() {
   function delayedAdd(a, b, callback) {
     setTimeout(() => {
       if (typeof a !== "number" || typeof b !== "number") {
@@ -140,10 +149,3 @@ function demonstratePromisesVsCallbacks() {
     })),
   }));
 }
-
-module.exports = {
-  demonstrateClosures,
-  demonstrateHoisting,
-  demonstrateEventLoop,
-  demonstratePromisesVsCallbacks,
-};

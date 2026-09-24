@@ -1,10 +1,10 @@
-const bcrypt = require("bcryptjs");
-const jwt = require("jsonwebtoken");
-const { getPrisma } = require("../config/db");
-const env = require("../config/env");
-const { AppError } = require("../middleware/errorMiddleware");
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+import { getPrisma } from "../config/db.js";
+import env from "../config/env.js";
+import { AppError } from "../middleware/errorMiddleware.js";
 
-async function register(req, res, next) {
+export async function register(req, res, next) {
   try {
     const { email, password, role } = req.validated.body;
     const prisma = getPrisma();
@@ -34,7 +34,7 @@ async function register(req, res, next) {
   }
 }
 
-async function login(req, res, next) {
+export async function login(req, res, next) {
   try {
     const { email, password } = req.validated.body;
     const prisma = getPrisma();
@@ -65,7 +65,7 @@ async function login(req, res, next) {
   }
 }
 
-async function getProfile(req, res, next) {
+export async function getProfile(req, res, next) {
   try {
     const prisma = getPrisma();
     const user = await prisma.user.findUnique({
@@ -78,5 +78,3 @@ async function getProfile(req, res, next) {
     next(err);
   }
 }
-
-module.exports = { register, login, getProfile };

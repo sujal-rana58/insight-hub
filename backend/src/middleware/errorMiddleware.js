@@ -1,4 +1,13 @@
-function errorMiddleware(err, req, res, _next) {
+export class AppError extends Error {
+  constructor(message, statusCode) {
+    super(message);
+    this.statusCode = statusCode;
+    this.isOperational = true;
+    Error.captureStackTrace(this, this.constructor);
+  }
+}
+
+export function errorMiddleware(err, req, res, _next) {
   console.error(`[Error] ${err.message}`, err.stack);
 
   const statusCode = err.statusCode || 500;
@@ -10,14 +19,3 @@ function errorMiddleware(err, req, res, _next) {
     ...(process.env.NODE_ENV === "development" && { stack: err.stack }),
   });
 }
-
-class AppError extends Error {
-  constructor(message, statusCode) {
-    super(message);
-    this.statusCode = statusCode;
-    this.isOperational = true;
-    Error.captureStackTrace(this, this.constructor);
-  }
-}
-
-module.exports = { errorMiddleware, AppError };

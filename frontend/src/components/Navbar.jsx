@@ -6,6 +6,7 @@ const navLinks = [
   { to: "/notes", label: "Notes" },
   { to: "/editor", label: "Editor" },
   { to: "/analytics", label: "Analytics" },
+  { to: "/js-demo", label: "JS Internals" },
 ];
 
 export default function Navbar() {

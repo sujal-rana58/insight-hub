@@ -1,4 +1,4 @@
-function createRateLimiter({ windowMs = 60000, max = 30 } = {}) {
+export function createRateLimiter({ windowMs = 60000, max = 30 } = {}) {
   const clients = new Map();
 
   function getClient(ip) {
@@ -14,7 +14,7 @@ function createRateLimiter({ windowMs = 60000, max = 30 } = {}) {
     return client;
   }
 
-  setInterval(() => {
+  const cleanupTimer = setInterval(() => {
     const now = Date.now();
     for (const [ip, data] of clients.entries()) {
       if (now > data.resetTime) {
@@ -23,8 +23,12 @@ function createRateLimiter({ windowMs = 60000, max = 30 } = {}) {
     }
   }, windowMs);
 
+  if (cleanupTimer.unref) {
+    cleanupTimer.unref();
+  }
+
   return function rateLimiter(req, res, next) {
-    const ip = req.ip || req.connection.remoteAddress;
+    const ip = req.ip || req.socket?.remoteAddress || req.connection?.remoteAddress || "127.0.0.1";
     const client = getClient(ip);
     client.count++;
 
@@ -45,7 +49,5 @@ function createRateLimiter({ windowMs = 60000, max = 30 } = {}) {
   };
 }
 
-const globalLimiter = createRateLimiter({ windowMs: 60000, max: 60 });
-const strictLimiter = createRateLimiter({ windowMs: 60000, max: 10 });
-
-module.exports = { createRateLimiter, globalLimiter, strictLimiter };
+export const globalLimiter = createRateLimiter({ windowMs: 60000, max: 60 });
+export const strictLimiter = createRateLimiter({ windowMs: 60000, max: 10 });

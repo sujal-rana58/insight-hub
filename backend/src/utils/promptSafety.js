@@ -1,4 +1,4 @@
-const INJECTION_PATTERNS = [
+export const INJECTION_PATTERNS = [
   /ignore\s+(all\s+)?previous\s+instructions/i,
   /ignore\s+(all\s+)?above\s+instructions/i,
   /disregard\s+(all\s+)?prior/i,
@@ -22,12 +22,12 @@ const INJECTION_PATTERNS = [
   /\belevated\s+privileges\b/i,
 ];
 
-function detectInjection(text) {
+export function detectInjection(text) {
   if (!text || typeof text !== "string") return false;
   return INJECTION_PATTERNS.some((pattern) => pattern.test(text));
 }
 
-function sanitizePrompt(text) {
+export function sanitizePrompt(text) {
   if (!text || typeof text !== "string") return "";
   let cleaned = text.trim();
   cleaned = cleaned.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, "");
@@ -37,7 +37,7 @@ function sanitizePrompt(text) {
   return cleaned;
 }
 
-function withSafetyCheck(handlerFn) {
+export function withSafetyCheck(handlerFn) {
   return (input) => {
     const sanitized = sanitizePrompt(input);
     if (detectInjection(sanitized)) {
@@ -49,5 +49,3 @@ function withSafetyCheck(handlerFn) {
     return handlerFn(sanitized);
   };
 }
-
-module.exports = { detectInjection, sanitizePrompt, withSafetyCheck, INJECTION_PATTERNS };

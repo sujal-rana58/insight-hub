@@ -1,8 +1,8 @@
-const { Router } = require("express");
-const { z } = require("zod");
-const { validateRequest } = require("../middleware/validateRequest");
-const { register, login, getProfile } = require("../controllers/authController");
-const { authMiddleware } = require("../middleware/authMiddleware");
+import { Router } from "express";
+import { z } from "zod";
+import { validateRequest } from "../middleware/validateRequest.js";
+import { register, login, getProfile } from "../controllers/authController.js";
+import { authMiddleware } from "../middleware/authMiddleware.js";
 
 const router = Router();
 
@@ -16,7 +16,7 @@ const registerSchema = z.object({
 
 const loginSchema = z.object({
   body: z.object({
-    email: z.string().email(),
+    email: z.string().email("Invalid email address"),
     password: z.string().min(1, "Password is required"),
   }),
 });
@@ -25,4 +25,4 @@ router.post("/register", validateRequest(registerSchema), register);
 router.post("/login", validateRequest(loginSchema), login);
 router.get("/profile", authMiddleware, getProfile);
 
-module.exports = router;
+export default router;

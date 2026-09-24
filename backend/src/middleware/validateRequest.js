@@ -1,4 +1,4 @@
-function validateRequest(zodSchema) {
+export function validateRequest(zodSchema) {
   return (req, res, next) => {
     const result = zodSchema.safeParse({
       body: req.body,
@@ -18,4 +18,4 @@ function validateRequest(zodSchema) {
   };
 }
 
-module.exports = { validateRequest };
+export default validateRequest;

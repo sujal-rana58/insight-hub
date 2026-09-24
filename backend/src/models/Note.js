@@ -1,4 +1,4 @@
-const mongoose = require("mongoose");
+import mongoose from "mongoose";
 
 const NoteSchema = new mongoose.Schema(
   {
@@ -18,7 +18,26 @@ const NoteSchema = new mongoose.Schema(
     },
     tags: {
       type: [String],
+      default: [],
       index: true,
+    },
+    aiSummary: {
+      type: String,
+      default: "",
+    },
+    structuredData: {
+      summary: { type: String, default: "" },
+      actionItems: { type: [String], default: [] },
+      sentiment: {
+        type: String,
+        enum: ["positive", "neutral", "negative"],
+        default: "neutral",
+      },
+      priority: {
+        type: String,
+        enum: ["LOW", "MEDIUM", "HIGH"],
+        default: "MEDIUM",
+      },
     },
     aiStructuredOutput: {
       summary: { type: String, default: "" },
@@ -39,5 +58,7 @@ const NoteSchema = new mongoose.Schema(
 );
 
 NoteSchema.index({ userId: 1, createdAt: -1 });
+NoteSchema.index({ tags: 1 });
 
-module.exports = mongoose.model("Note", NoteSchema);
+const Note = mongoose.models.Note || mongoose.model("Note", NoteSchema);
+export default Note;

@@ -1,17 +1,17 @@
-const { Router } = require("express");
-const { z } = require("zod");
-const { validateRequest } = require("../middleware/validateRequest");
-const { authMiddleware, roleCheck } = require("../middleware/authMiddleware");
-const {
+import { Router } from "express";
+import { z } from "zod";
+import { validateRequest } from "../middleware/validateRequest.js";
+import { authMiddleware, roleCheck } from "../middleware/authMiddleware.js";
+import {
   getUserUsageSummary,
   getUserCostBreakdown,
   getTagAnalytics,
-} = require("../controllers/analyticsController");
+} from "../controllers/analyticsController.js";
 
 const router = Router();
 
 const userIdParamSchema = z.object({
-  params: z.object({ userId: z.string().uuid().optional() }),
+  params: z.object({ userId: z.string().optional() }),
 });
 
 router.use(authMiddleware);
@@ -21,4 +21,4 @@ router.get("/costs", validateRequest(userIdParamSchema), getUserCostBreakdown);
 router.get("/costs/:userId", validateRequest(userIdParamSchema), roleCheck("ADMIN"), getUserCostBreakdown);
 router.get("/tags", getTagAnalytics);
 
-module.exports = router;
+export default router;

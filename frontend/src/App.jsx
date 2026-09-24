@@ -8,6 +8,7 @@ import Dashboard from "./pages/Dashboard";
 import NotesWorkspace from "./pages/NotesWorkspace";
 import NoteEditor from "./pages/NoteEditor";
 import Analytics from "./pages/Analytics";
+import JsDemo from "./pages/JsDemo";
 
 function AppRoutes() {
   const { user, loading } = useAuth();
@@ -22,18 +23,11 @@ function AppRoutes() {
     );
   }
 
-  if (!user) {
-    return (
-      <Routes>
-        <Route path="*" element={<Login />} />
-      </Routes>
-    );
-  }
-
   return (
     <div className="min-h-screen bg-gray-950">
-      <Navbar />
+      {user && <Navbar />}
       <Routes>
+        <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
         <Route
           path="/"
           element={
@@ -66,7 +60,15 @@ function AppRoutes() {
             </ProtectedRoute>
           }
         />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route
+          path="/js-demo"
+          element={
+            <ProtectedRoute>
+              <JsDemo />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="*" element={<Navigate to={user ? "/" : "/login"} replace />} />
       </Routes>
     </div>
   );

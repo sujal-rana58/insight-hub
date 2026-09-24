@@ -1,9 +1,9 @@
-const bcrypt = require("bcryptjs");
+import bcrypt from "bcryptjs";
+import { PrismaClient } from "@prisma/client";
+
+const prisma = new PrismaClient();
 
 async function seed() {
-  const { PrismaClient } = require("@prisma/client");
-  const prisma = new PrismaClient();
-
   try {
     const adminPassword = await bcrypt.hash("admin123456", 12);
     const userPassword = await bcrypt.hash("user123456", 12);

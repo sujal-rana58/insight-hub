@@ -1,16 +1,20 @@
-require("dotenv").config();
+import express from "express";
+import cors from "cors";
+import env from "./config/env.js";
+import { connectPostgres, connectMongo, disconnectDatabases } from "./config/db.js";
+import { errorMiddleware } from "./middleware/errorMiddleware.js";
+import { globalLimiter } from "./middleware/rateLimiter.js";
 
-const express = require("express");
-const cors = require("cors");
-const env = require("./config/env");
-const { connectPostgres, connectMongo, disconnectDatabases } = require("./config/db");
-const { errorMiddleware } = require("./middleware/errorMiddleware");
-const { globalLimiter } = require("./middleware/rateLimiter");
-
-const authRoutes = require("./routes/authRoutes");
-const notesRoutes = require("./routes/notesRoutes");
-const aiRoutes = require("./routes/aiRoutes");
-const analyticsRoutes = require("./routes/analyticsRoutes");
+import authRoutes from "./routes/authRoutes.js";
+import notesRoutes from "./routes/notesRoutes.js";
+import aiRoutes from "./routes/aiRoutes.js";
+import analyticsRoutes from "./routes/analyticsRoutes.js";
+import {
+  demonstrateClosures,
+  demonstrateHoisting,
+  demonstrateEventLoop,
+  demonstratePromisesVsCallbacks,
+} from "./utils/jsFundamentals.js";
 
 const app = express();
 
@@ -20,6 +24,25 @@ app.use(globalLimiter);
 
 app.get("/api/health", (_req, res) => {
   res.json({ success: true, message: "InsightHub API is running", timestamp: new Date().toISOString() });
+});
+
+app.get("/api/js-fundamentals", async (_req, res, next) => {
+  try {
+    const eventLoopResult = await demonstrateEventLoop();
+    const promisesResult = await demonstratePromisesVsCallbacks();
+
+    res.json({
+      success: true,
+      data: {
+        closures: demonstrateClosures(),
+        hoisting: demonstrateHoisting(),
+        eventLoop: eventLoopResult,
+        promisesVsCallbacks: promisesResult,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
 });
 
 app.use("/api/auth", authRoutes);
@@ -61,4 +84,4 @@ process.on("SIGINT", async () => {
 
 start();
 
-module.exports = app;
+export default app;

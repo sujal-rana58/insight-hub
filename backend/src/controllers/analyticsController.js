@@ -1,11 +1,12 @@
-const { getPrisma } = require("../config/db");
-const Note = require("../models/Note");
-const { AppError } = require("../middleware/errorMiddleware");
+import { getPrisma } from "../config/db.js";
+import Note from "../models/Note.js";
+import { AppError } from "../middleware/errorMiddleware.js";
 
-async function getUserUsageSummary(req, res, next) {
+export async function getUserUsageSummary(req, res, next) {
   try {
     const prisma = getPrisma();
 
+    // 1. Relational SQL JOIN query via Prisma ORM (User 1:N UsageLog)
     const usersWithLogs = await prisma.user.findMany({
       include: {
         logs: {
@@ -21,6 +22,27 @@ async function getUserUsageSummary(req, res, next) {
         logs: true,
       },
     });
+
+    // 2. Explicit Raw SQL JOIN execution for relational audit verification
+    let rawSqlJoinResults = [];
+    try {
+      rawSqlJoinResults = await prisma.$queryRaw`
+        SELECT 
+          u.id AS "userId", 
+          u.email, 
+          u.role, 
+          u."createdAt",
+          COALESCE(SUM(l."tokensUsed"), 0)::int AS "totalTokens",
+          COALESCE(SUM(l."costEst"), 0)::float AS "totalCost",
+          COUNT(l.id)::int AS "totalRequests"
+        FROM "User" u
+        LEFT JOIN "UsageLog" l ON u.id = l."userId"
+        GROUP BY u.id, u.email, u.role, u."createdAt"
+        ORDER BY "totalTokens" DESC;
+      `;
+    } catch {
+      // In case of non-Postgres dev sandbox fallback
+    }
 
     const summary = usersWithLogs.map((user) => {
       const totalTokens = user.logs.reduce((sum, log) => sum + log.tokensUsed, 0);
@@ -42,13 +64,17 @@ async function getUserUsageSummary(req, res, next) {
       };
     });
 
-    res.status(200).json({ success: true, data: summary });
+    res.status(200).json({
+      success: true,
+      data: summary,
+      rawSqlJoinData: rawSqlJoinResults,
+    });
   } catch (err) {
     next(err);
   }
 }
 
-async function getUserCostBreakdown(req, res, next) {
+export async function getUserCostBreakdown(req, res, next) {
   try {
     const prisma = getPrisma();
     const { userId } = req.params;
@@ -95,8 +121,9 @@ async function getUserCostBreakdown(req, res, next) {
   }
 }
 
-async function getTagAnalytics(req, res, next) {
+export async function getTagAnalytics(req, res, next) {
   try {
+    // MongoDB Aggregation Pipeline: $match -> $unwind -> $group -> $sort
     const tagStats = await Note.aggregate([
       { $match: { userId: req.user.id } },
       { $unwind: "$tags" },
@@ -106,13 +133,28 @@ async function getTagAnalytics(req, res, next) {
 
     const sentimentStats = await Note.aggregate([
       { $match: { userId: req.user.id } },
-      { $group: { _id: "$aiStructuredOutput.sentiment", count: { $sum: 1 } } },
+      {
+        $group: {
+          _id: {
+            $ifNull: ["$aiStructuredOutput.sentiment", "$structuredData.sentiment", "neutral"],
+          },
+          count: { $sum: 1 },
+        },
+      },
       { $sort: { count: -1 } },
     ]);
 
     const priorityStats = await Note.aggregate([
       { $match: { userId: req.user.id } },
-      { $group: { _id: "$aiStructuredOutput.priority", count: { $sum: 1 } } },
+      {
+        $group: {
+          _id: {
+            $ifNull: ["$aiStructuredOutput.priority", "$structuredData.priority", "MEDIUM"],
+          },
+          count: { $sum: 1 },
+        },
+      },
+      { $sort: { count: -1 } },
     ]);
 
     const notesByMonth = await Note.aggregate([
@@ -150,5 +192,3 @@ async function getTagAnalytics(req, res, next) {
     next(err);
   }
 }
-
-module.exports = { getUserUsageSummary, getUserCostBreakdown, getTagAnalytics };

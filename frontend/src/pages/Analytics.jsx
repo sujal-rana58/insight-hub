@@ -18,8 +18,6 @@ import { api } from "../api/client";
 import LoadingSkeleton from "../components/LoadingSkeleton";
 import ErrorBanner from "../components/ErrorBanner";
 
-const COLORS = ["#6366f1", "#8b5cf6", "#ec4899", "#f59e0b", "#10b981", "#06b6d4"];
-
 const sentimentColors = { positive: "#10b981", neutral: "#6b7280", negative: "#ef4444" };
 const priorityColors = { HIGH: "#ef4444", MEDIUM: "#f59e0b", LOW: "#10b981" };
 
@@ -61,12 +59,6 @@ export default function Analytics() {
     color: sentimentColors[s.sentiment],
   }));
 
-  const priorityChartData = tagData?.data?.priorityBreakdown?.map((p) => ({
-    name: p.priority,
-    value: p.count,
-    color: priorityColors[p.priority],
-  }));
-
   const dailyCostData = currentUser?.recentLogs
     ? Object.values(
         currentUser.recentLogs.reduce((acc, log) => {
@@ -83,13 +75,13 @@ export default function Analytics() {
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <div className="mb-8 flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-white">Analytics</h1>
+          <h1 className="text-3xl font-bold text-white">Analytics & Database Queries</h1>
           <p className="mt-2 text-gray-400">
-            PostgreSQL JOIN aggregations & MongoDB aggregation pipelines
+            Relational PostgreSQL JOINs (Prisma / SQL) & Mongo Aggregation Pipelines
           </p>
         </div>
         <button onClick={refetch} className="btn-secondary text-sm">
-          Refresh
+          Refresh Analytics
         </button>
       </div>
 
@@ -98,22 +90,36 @@ export default function Analytics() {
 
       <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
         {[
-          { label: "Total AI Tokens", value: totalTokens.toLocaleString(), source: "PostgreSQL SUM" },
-          { label: "Total Estimated Cost", value: `$${totalCost.toFixed(4)}`, source: "PostgreSQL SUM" },
-          { label: "Your Tokens", value: (currentUser?.totalTokens ?? 0).toLocaleString(), source: "Prisma JOIN" },
+          { label: "Total AI Tokens", value: totalTokens.toLocaleString(), source: "PostgreSQL SQL SUM()" },
+          { label: "Total Estimated Cost", value: `$${totalCost.toFixed(4)}`, source: "PostgreSQL SQL SUM()" },
+          { label: "Your Tokens", value: (currentUser?.totalTokens ?? 0).toLocaleString(), source: "SQL JOIN (User-UsageLog)" },
         ].map((stat) => (
           <div key={stat.label} className="card">
             <p className="text-sm text-gray-400">{stat.label}</p>
             <p className="mt-2 text-3xl font-bold text-white">{stat.value}</p>
-            <p className="mt-1 text-xs text-gray-500">{stat.source}</p>
+            <p className="mt-1 text-xs text-brand-400 font-mono">{stat.source}</p>
           </div>
         ))}
       </div>
 
+      {/* SQL JOIN Showcase Box */}
+      <div className="card mb-8">
+        <h2 className="text-md font-semibold text-white">SQL JOIN Execution Query</h2>
+        <p className="mt-1 text-xs text-gray-400">
+          Relational Schema: User (PK: id) 1:N UsageLog (FK: userId)
+        </p>
+        <div className="mt-3 overflow-hidden rounded-lg bg-gray-950 p-3 border border-gray-800 font-mono text-xs text-brand-300">
+          SELECT u.id, u.email, u.role, SUM(l.tokensUsed) AS totalTokens, SUM(l.costEst) AS totalCost<br/>
+          FROM "User" u<br/>
+          LEFT JOIN "UsageLog" l ON u.id = l.userId<br/>
+          GROUP BY u.id, u.email, u.role;
+        </div>
+      </div>
+
       <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <section className="card">
-          <h2 className="mb-4 text-lg font-semibold text-white">Tag Distribution</h2>
-          <p className="mb-4 text-xs text-gray-500">MongoDB $unwind + $group aggregation</p>
+          <h2 className="mb-1 text-lg font-semibold text-white">Tag Distribution</h2>
+          <p className="mb-4 text-xs font-mono text-brand-400">MongoDB $match &rarr; $unwind &rarr; $group Pipeline</p>
           {tagLoading ? (
             <LoadingSkeleton rows={3} />
           ) : tagChartData?.length ? (
@@ -135,8 +141,8 @@ export default function Analytics() {
         </section>
 
         <section className="card">
-          <h2 className="mb-4 text-lg font-semibold text-white">Sentiment & Priority</h2>
-          <p className="mb-4 text-xs text-gray-500">MongoDB $group aggregation</p>
+          <h2 className="mb-1 text-lg font-semibold text-white">Sentiment & Priority</h2>
+          <p className="mb-4 text-xs font-mono text-brand-400">MongoDB $group Aggregation</p>
           {tagLoading ? (
             <LoadingSkeleton rows={3} />
           ) : sentimentChartData?.length ? (
@@ -169,8 +175,8 @@ export default function Analytics() {
 
       <div className="card mb-8 overflow-hidden p-0">
         <div className="border-b border-gray-800 p-6">
-          <h2 className="text-lg font-semibold text-white">User Usage (prisma.user.findMany include logs)</h2>
-          <p className="mt-1 text-xs text-gray-500">SQL JOIN: User 1-Many UsageLog</p>
+          <h2 className="text-lg font-semibold text-white">User Usage Audit Trail</h2>
+          <p className="mt-1 text-xs font-mono text-brand-400">Prisma SQL JOIN: prisma.user.findMany(&#123; include: &#123; logs: true &#125; &#125;)</p>
         </div>
         {usageLoading ? (
           <div className="p-6"><LoadingSkeleton rows={3} /></div>
@@ -217,7 +223,7 @@ export default function Analytics() {
       </div>
 
       <section className="card">
-        <h2 className="mb-4 text-lg font-semibold text-white">Your Recent Usage</h2>
+        <h2 className="mb-4 text-lg font-semibold text-white">Your Recent Usage Breakdown</h2>
         {dailyCostData.length ? (
           <ResponsiveContainer width="100%" height={260}>
             <BarChart data={dailyCostData}>
